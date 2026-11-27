@@ -5,69 +5,84 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>設備管理系統 - 登入</title>
     <style>
-        body { font-family: sans-serif; text-align: center; padding: 40px; background-color: #f8f9fa; }
-        .container { max-width: 400px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-        .input-group { margin-bottom: 15px; text-align: left; }
-        .input-group label { display: block; margin-bottom: 5px; font-weight: bold; color: #333; }
-        .input-group input { width: 100%; padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
-        .btn { width: 100%; padding: 12px; font-size: 16px; background-color: #007bff; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
-        .btn:hover { background-color: #0056b3; }
-        #msg { margin-top: 15px; font-weight: bold; color: red; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; text-align: center; padding: 40px 16px; background-color: #f4f6f9; margin: 0; }
+        .container { max-width: 400px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,0.08); }
+        h2 { margin-top: 0; color: #222; }
+        .input-group { margin-bottom: 16px; text-align: left; }
+        .input-group label { display: block; margin-bottom: 6px; font-weight: 600; color: #333; font-size: 14px; }
+        .input-group input { width: 100%; padding: 11px 12px; font-size: 16px; border: 1px solid #ced4da; border-radius: 8px; box-sizing: border-box; transition: border-color 0.2s; }
+        .input-group input:focus { outline: none; border-color: #007bff; }
+        .btn { width: 100%; padding: 12px; font-size: 16px; background-color: #007bff; color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background-color 0.2s; }
+        .btn:hover:not(:disabled) { background-color: #0056b3; }
+        .btn:disabled { background-color: #8ab8eb; cursor: not-allowed; }
+        #msg { margin-top: 16px; font-weight: 600; min-height: 22px; font-size: 14px; }
     </style>
 </head>
 <body>
     <div class="container">
         <h2>🔐 設備系統登入</h2>
-        <div class="input-group">
-            <label for="userId">使用者帳號 (ID)</label>
-            <input type="text" id="userId" placeholder="請輸入學號或代號">
-        </div>
-        <div class="input-group">
-            <label for="password">密碼</label>
-            <input type="password" id="password" placeholder="請輸入密碼">
-        </div>
-        <button class="btn" onclick="handleLogin()">登入系統</button>
+        <form id="login-form" onsubmit="handleLogin(event)">
+            <div class="input-group">
+                <label for="userId">使用者帳號 (ID)</label>
+                <input type="text" id="userId" placeholder="請輸入學號或代號" autocomplete="username" required>
+            </div>
+            <div class="input-group">
+                <label for="password">密碼</label>
+                <input type="password" id="password" placeholder="請輸入密碼" autocomplete="current-password" required>
+            </div>
+            <button type="submit" id="login-btn" class="btn">登入系統</button>
+        </form>
         <div id="msg"></div>
     </div>
 
     <script>
-        // ★★★ 請替換成您的 GAS 網頁應用程式網址 ★★★
-        const API_URL = "https://script.google.com/macros/s/AKfycbz4XphIDrFqFmwthCAww4YlSAdLprao5UP_ZkesNqJODP_GzsVAi1uQiBlTOrTm_0L7/exec";
+        const API_URL = "https://script.google.com/macros/s/AKfycby5mV2o3qHZaWle4YYjJJxJDDlrJSwx7-A569XqVAFsCHN60FbwLHtnajYi8MyKIgSK/exec";
 
-        async function handleLogin() {
-            const userId = document.getElementById('userId').value.trim();
-            const password = document.getElementById('password').value.trim();
+        async function handleLogin(event) {
+            event.preventDefault();
+            const userIdInput = document.getElementById('userId');
+            const passwordInput = document.getElementById('password');
+            const loginBtn = document.getElementById('login-btn');
             const msgDiv = document.getElementById('msg');
 
+            const userId = userIdInput.value.trim();
+            const password = passwordInput.value.trim();
+
             if (!userId || !password) {
+                msgDiv.style.color = "#dc3545";
                 msgDiv.innerText = "請輸入帳號與密碼！";
                 return;
             }
 
+            loginBtn.disabled = true;
             msgDiv.style.color = "#0056b3";
             msgDiv.innerText = "驗證中...";
 
             try {
-                const response = await fetch(`${API_URL}?action=login&userId=${encodeURIComponent(userId)}&password=${encodeURIComponent(password)}`);
+                const url = `${API_URL}?action=login&userId=${encodeURIComponent(userId)}&password=${encodeURIComponent(password)}`;
+                const response = await fetch(url);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 const result = await response.json();
 
                 if (result.success) {
-                    msgDiv.style.color = "green";
+                    msgDiv.style.color = "#198754";
                     msgDiv.innerText = `歡迎回來，${result.name}！正在跳轉...`;
                     localStorage.setItem('userId', result.userId || userId);
                     localStorage.setItem('userName', result.name);
 
                     setTimeout(() => {
                         window.location.href = "scan.html";
-                    }, 1000);
+                    }, 800);
                 } else {
-                    msgDiv.style.color = "red";
-                    msgDiv.innerText = result.message;
+                    msgDiv.style.color = "#dc3545";
+                    msgDiv.innerText = result.message || "帳號或密碼錯誤";
+                    loginBtn.disabled = false;
                 }
             } catch (error) {
                 console.error("登入連線失敗:", error);
-                msgDiv.style.color = "red";
-                msgDiv.innerText = "系統連線錯誤，請檢查網路或 API 設定。";
+                msgDiv.style.color = "#dc3545";
+                msgDiv.innerText = "系統連線錯誤，請檢查網路或 API 部署設定。";
+                loginBtn.disabled = false;
             }
         }
     </script>
