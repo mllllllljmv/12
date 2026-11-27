@@ -5,84 +5,126 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>已借用設備清單</title>
     <style>
-        body { font-family: sans-serif; text-align: center; padding: 20px; background-color: #f8f9fa; margin: 0; }
-        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-
-        .btn { padding: 10px 15px; font-size: 16px; border-radius: 6px; width: 100%; max-width: 320px; box-sizing: border-box; cursor: pointer; border: none; font-weight: bold; margin-bottom: 15px; display: inline-block; }
-        .btn-back { background-color: #6c757d; color: white; text-decoration: none; text-align: center; }
-        .btn-refresh { background-color: #17a2b8; color: white; }
-
-        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 15px; }
-        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
-        th { background-color: #f2f2f2; font-weight: bold; }
-        .badge-borrowed { background-color: #dc3545; color: white; padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
-        #status { font-weight: bold; color: #555; margin-top: 15px; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; text-align: center; padding: 20px 12px; background-color: #f4f6f9; margin: 0; }
+        .container { max-width: 860px; margin: 0 auto; background: #fff; padding: 24px 20px; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,0.08); }
+        h2 { margin-top: 0; color: #222; }
+        .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 16px; }
+        .btn { padding: 10px 16px; font-size: 15px; border-radius: 8px; cursor: pointer; border: none; font-weight: 600; text-decoration: none; display: inline-block; }
+        .btn-back { background-color: #6c757d; color: #fff; }
+        .btn-log { background-color: #6f42c1; color: #fff; }
+        .btn-refresh { background-color: #17a2b8; color: #fff; }
+        .search-box { max-width: 320px; width: 100%; padding: 9px 12px; font-size: 15px; border: 1px solid #ced4da; border-radius: 8px; box-sizing: border-box; margin-bottom: 12px; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+        th, td { border: 1px solid #dee2e6; padding: 10px 8px; text-align: center; white-space: nowrap; }
+        th { background-color: #f8f9fa; font-weight: 600; color: #333; }
+        .badge-borrowed { background-color: #dc3545; color: #fff; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+        #status { font-weight: 600; color: #555; margin-top: 16px; }
     </style>
 </head>
 <body>
     <div class="container">
         <h2>📋 已借用設備清單</h2>
 
-        <a href="scan.html" class="btn btn-back">⬅️ 返回掃描介面</a>
-        <br>
-        <button class="btn btn-refresh" onclick="loadBorrowedList()">🔄 重新整理清單</button>
+        <div class="actions">
+            <a href="scan.html" class="btn btn-back">⬅️ 返回掃描介面</a>
+            <a href="log.html" class="btn btn-log">🕒 檢視 Log 紀錄表</a>
+            <button type="button" class="btn btn-refresh" onclick="loadBorrowedList()">🔄 重新整理清單</button>
+        </div>
+
+        <input type="text" id="filter-input" class="search-box" placeholder="搜尋編號、廠牌、設備或借用人..." oninput="renderFilteredList()">
 
         <div id="status">讀取資料中...</div>
-        <table id="borrowed-table" style="display: none;">
-            <thead>
-                <tr>
-                    <th>編號</th>
-                    <th>廠牌</th>
-                    <th>設備名稱</th>
-                    <th>借用人</th>
-                    <th>借用時間</th>
-                    <th>狀態</th>
-                </tr>
-            </thead>
-            <tbody id="borrowed-list-body"></tbody>
-        </table>
+        <div class="table-wrap">
+            <table id="borrowed-table" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>編號</th>
+                        <th>廠牌</th>
+                        <th>設備名稱</th>
+                        <th>借用人</th>
+                        <th>借用時間</th>
+                        <th>狀態</th>
+                    </tr>
+                </thead>
+                <tbody id="borrowed-list-body"></tbody>
+            </table>
+        </div>
     </div>
 
     <script>
-        // ★★★ 請替換成您的 GAS 網頁應用程式網址 ★★★
-        const API_URL = "https://script.google.com/macros/s/AKfycbz4XphIDrFqFmwthCAww4YlSAdLprao5UP_ZkesNqJODP_GzsVAi1uQiBlTOrTm_0L7/exec";
+        const API_URL = "https://script.google.com/macros/s/AKfycby5mV2o3qHZaWle4YYjJJxJDDlrJSwx7-A569XqVAFsCHN60FbwLHtnajYi8MyKIgSK/exec";
+        let allBorrowedItems = [];
 
-        async function loadBorrowedList() {
+        function escapeHtml(val) {
+            return String(val ?? "")
+                .replace(/&/g, "&")
+                .replace(/</g, "<")
+                .replace(/>/g, ">")
+                .replace(/"/g, """);
+        }
+
+        function renderFilteredList() {
+            const keyword = document.getElementById('filter-input').value.trim().toLowerCase();
             const statusDiv = document.getElementById('status');
             const table = document.getElementById('borrowed-table');
             const tbody = document.getElementById('borrowed-list-body');
 
+            const filtered = !keyword
+                ? allBorrowedItems
+                : allBorrowedItems.filter(item =>
+                    [item.id, item.brand, item.name, item.borrower, item.borrowTime]
+                        .some(field => String(field || "").toLowerCase().includes(keyword))
+                );
+
+            tbody.innerHTML = "";
+
+            if (filtered.length === 0) {
+                table.style.display = "none";
+                statusDiv.style.display = "block";
+                statusDiv.innerText = allBorrowedItems.length === 0
+                    ? "目前沒有任何設備被借出。"
+                    : "找不到符合搜尋條件的借出設備。";
+                return;
+            }
+
+            statusDiv.style.display = "none";
+            table.style.display = "table";
+
+            filtered.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${escapeHtml(item.id)}</td>
+                    <td>${escapeHtml(item.brand || '-')}</td>
+                    <td>${escapeHtml(item.name || '-')}</td>
+                    <td><strong>${escapeHtml(item.borrower || '-')}</strong></td>
+                    <td>${escapeHtml(item.borrowTime || '-')}</td>
+                    <td><span class="badge-borrowed">${escapeHtml(item.status || '借出中')}</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function loadBorrowedList() {
+            const statusDiv = document.getElementById('status');
+            const table = document.getElementById('borrowed-table');
+
             statusDiv.style.display = "block";
+            statusDiv.style.color = "#555";
             statusDiv.innerText = "讀取資料中，請稍候...";
             table.style.display = "none";
-            tbody.innerHTML = "";
 
             try {
                 const response = await fetch(`${API_URL}?action=getList`);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 const list = await response.json();
-
-                if (list.length === 0) {
-                    statusDiv.innerText = "目前沒有任何設備被借出。";
-                } else {
-                    statusDiv.style.display = "none";
-                    table.style.display = "table";
-
-                    list.forEach(item => {
-                        const tr = document.createElement('tr');
-                        tr.innerHTML = `
-                            <td>${item.id}</td>
-                            <td>${item.brand || '-'}</td>
-                            <td>${item.name || '-'}</td>
-                            <td><strong>${item.borrower || '-'}</strong></td>
-                            <td>${item.borrowTime || '-'}</td>
-                            <td><span class="badge-borrowed">${item.status}</span></td>
-                        `;
-                        tbody.appendChild(tr);
-                    });
-                }
+                allBorrowedItems = Array.isArray(list) ? list : [];
+                renderFilteredList();
             } catch (error) {
                 console.error("無法取得清單:", error);
-                statusDiv.innerText = "無法讀取清單！請確認網頁應用程式部署設定與權限。";
+                statusDiv.style.display = "block";
+                statusDiv.style.color = "#dc3545";
+                statusDiv.innerText = "無法讀取清單！請確認 GAS 部署設定與權限。";
             }
         }
 
