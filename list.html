@@ -28,7 +28,7 @@
 
         <div class="actions">
             <a href="scan.html" class="btn btn-back">⬅️ 返回掃描介面</a>
-            <a href="log.html" class="btn btn-log">🕒 檢視 Log 紀錄表</a>
+            <a href="log.html" id="log-link" class="btn btn-log" style="display: none;">🕒 檢視 Log 紀錄表</a>
             <button type="button" class="btn btn-refresh" onclick="loadBorrowedList()">🔄 重新整理清單</button>
         </div>
 
@@ -53,7 +53,14 @@
     </div>
 
     <script>
-        const API_URL = "https://script.google.com/macros/s/AKfycby5mV2o3qHZaWle4YYjJJxJDDlrJSwx7-A569XqVAFsCHN60FbwLHtnajYi8MyKIgSK/exec";
+        const API_URL = "https://script.google.com/macros/s/AKfycbzbNcBvc2Pxgo2CJGDKia6jIBHGvU-bn0Wh42WXDYudLfTdA5kJBUQhXgl5hLgYUhqO/exec";
+        const loggedInUserRole = (localStorage.getItem('userRole') || "").trim().toLowerCase();
+        const isAdminUser = (loggedInUserRole === "admin" || loggedInUserRole === "管理者");
+
+        if (isAdminUser) {
+            document.getElementById('log-link').style.display = "inline-block";
+        }
+
         let allBorrowedItems = [];
 
         function escapeHtml(val) {
