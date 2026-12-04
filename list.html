@@ -64,11 +64,9 @@
         let allBorrowedItems = [];
 
         function escapeHtml(val) {
-            return String(val ?? "")
-                .replace(/&/g, "&")
-                .replace(/</g, "<")
-                .replace(/>/g, ">")
-                .replace(/"/g, """);
+            const div = document.createElement('div');
+            div.textContent = String(val ?? "");
+            return div.innerHTML;
         }
 
         function renderFilteredList() {
