@@ -37,7 +37,7 @@
             <a href="list.html" class="btn btn-list">📋 檢視已借用設備清單</a>
         </div>
 
-        <div class="control-group">
+        <div class="control-group" id="log-btn-group" style="display: none;">
             <a href="log.html" class="btn btn-log">🕒 檢視 Log 紀錄表</a>
         </div>
 
@@ -54,10 +54,12 @@
     </div>
 
     <script>
-        const API_URL = "https://script.google.com/macros/s/AKfycby5mV2o3qHZaWle4YYjJJxJDDlrJSwx7-A569XqVAFsCHN60FbwLHtnajYi8MyKIgSK/exec";
+        const API_URL = "https://script.google.com/macros/s/AKfycbzbNcBvc2Pxgo2CJGDKia6jIBHGvU-bn0Wh42WXDYudLfTdA5kJBUQhXgl5hLgYUhqO/exec";
 
         const loggedInUser = localStorage.getItem('userName');
         const loggedInUserId = localStorage.getItem('userId') || "";
+        const loggedInUserRole = (localStorage.getItem('userRole') || "").trim().toLowerCase();
+        const isAdminUser = (loggedInUserRole === "admin" || loggedInUserRole === "管理者");
 
         if (!loggedInUser) {
             alert("尚未登入，請先登入系統！");
@@ -67,9 +69,14 @@
                 loggedInUserId ? `👤 目前登入：${loggedInUser} (${loggedInUserId})` : `👤 目前登入：${loggedInUser}`;
         }
 
+        if (isAdminUser) {
+            document.getElementById('log-btn-group').style.display = "block";
+        }
+
         function handleLogout() {
             localStorage.removeItem('userName');
             localStorage.removeItem('userId');
+            localStorage.removeItem('userRole');
         }
 
         let isProcessing = false;
