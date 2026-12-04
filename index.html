@@ -36,7 +36,7 @@
     </div>
 
     <script>
-        const API_URL = "https://script.google.com/macros/s/AKfycby5mV2o3qHZaWle4YYjJJxJDDlrJSwx7-A569XqVAFsCHN60FbwLHtnajYi8MyKIgSK/exec";
+        const API_URL = "https://script.google.com/macros/s/AKfycbzbNcBvc2Pxgo2CJGDKia6jIBHGvU-bn0Wh42WXDYudLfTdA5kJBUQhXgl5hLgYUhqO/exec";
 
         async function handleLogin(event) {
             event.preventDefault();
@@ -69,6 +69,7 @@
                     msgDiv.innerText = `歡迎回來，${result.name}！正在跳轉...`;
                     localStorage.setItem('userId', result.userId || userId);
                     localStorage.setItem('userName', result.name);
+                    localStorage.setItem('userRole', result.role || "");
 
                     setTimeout(() => {
                         window.location.href = "scan.html";
