@@ -8,6 +8,8 @@
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; text-align: center; padding: 20px 12px; background-color: #f4f6f9; margin: 0; }
         .container { max-width: 980px; margin: 0 auto; background: #fff; padding: 24px 20px; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,0.08); }
         h2 { margin-top: 0; color: #222; }
+        #idle-timer { font-size: 14px; color: #0b5ed7; margin-bottom: 14px; font-weight: 600; background: #e7f1ff; padding: 6px 12px; border-radius: 8px; display: inline-block; }
+        #idle-timer.warning { color: #dc3545; background: #f8d7da; }
         .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 16px; }
         .btn { padding: 10px 16px; font-size: 15px; border-radius: 8px; cursor: pointer; border: none; font-weight: 600; text-decoration: none; display: inline-block; }
         .btn-back { background-color: #6c757d; color: #fff; }
@@ -25,10 +27,11 @@
 <body>
     <div class="container">
         <h2>🕒 設備借還 Log 紀錄</h2>
+        <div><span id="idle-timer">⏱️ 未操作自動登出倒數：02:00</span></div>
 
         <div class="actions">
             <a href="scan.html" class="btn btn-back">⬅️ 返回掃描介面</a>
-            <a href="list.html" class="btn btn-list">📋 已借用清單</a>
+            <a href="list.html" class="btn btn-list">📋 設備清單</a>
             <button type="button" id="refresh-btn" class="btn btn-refresh" onclick="loadLog()">🔄 重新整理紀錄</button>
         </div>
 
@@ -54,13 +57,56 @@
     </div>
 
     <script>
-        const API_URL = "https://script.google.com/macros/s/AKfycbzIttntHGjSBvREqmD8AGaP7mSXCpwOQfVjK5DiOkkRUExGrDOtV6x6W6B4Vwtzc8w/exec";
+        const API_URL = "https://script.google.com/macros/s/AKfycbxMHzlRl9lJxKOKgs5RjZKA9cgeirFgq4BbTzSgHSbajunhzYM-unrQMe42nMImYwoc/exec";
+        const IDLE_LIMIT_SECONDS = 120;
         let allLogItems = [];
 
         const loggedInUser = localStorage.getItem('userName');
         const loggedInUserId = (localStorage.getItem('userId') || "").trim();
         const loggedInUserRole = (localStorage.getItem('userRole') || "").trim().toLowerCase();
         const isAdminUser = (loggedInUserRole === "admin" || loggedInUserRole === "管理者");
+
+        function clearSession() {
+            localStorage.removeItem('userName');
+            localStorage.removeItem('userId');
+            localStorage.removeItem('userRole');
+        }
+
+        // 未操作 2 分鐘倒數登出
+        let remainingSeconds = IDLE_LIMIT_SECONDS;
+        const timerEl = document.getElementById('idle-timer');
+
+        function updateTimerDisplay() {
+            const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+            const secs = String(remainingSeconds % 60).padStart(2, '0');
+            timerEl.innerText = `⏱️ 未操作自動登出倒數：${mins}:${secs}`;
+            if (remainingSeconds <= 20) {
+                timerEl.classList.add('warning');
+            } else {
+                timerEl.classList.remove('warning');
+            }
+        }
+
+        function resetIdleTimer() {
+            remainingSeconds = IDLE_LIMIT_SECONDS;
+            updateTimerDisplay();
+        }
+
+        ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'].forEach(evt => {
+            window.addEventListener(evt, resetIdleTimer, { passive: true });
+        });
+
+        updateTimerDisplay();
+        setInterval(() => {
+            remainingSeconds -= 1;
+            if (remainingSeconds <= 0) {
+                clearSession();
+                alert("因閒置超過 2 分鐘未操作，系統已自動登出。");
+                window.location.href = "index.html";
+                return;
+            }
+            updateTimerDisplay();
+        }, 1000);
 
         function escapeHtml(val) {
             const div = document.createElement('div');
@@ -69,6 +115,7 @@
         }
 
         function renderFilteredLog() {
+            resetIdleTimer();
             const keyword = document.getElementById('filter-input').value.trim().toLowerCase();
             const statusDiv = document.getElementById('status');
             const table = document.getElementById('log-table');
@@ -124,6 +171,8 @@
         }
 
         async function loadLog() {
+            resetIdleTimer();
+
             if (!loggedInUser || !loggedInUserId) {
                 alert("尚未登入，請先登入系統！");
                 window.location.href = "index.html";
