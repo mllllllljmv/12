@@ -57,7 +57,7 @@
     </div>
 
     <script>
-        const API_URL = "https://script.google.com/macros/s/AKfycbxMHzlRl9lJxKOKgs5RjZKA9cgeirFgq4BbTzSgHSbajunhzYM-unrQMe42nMImYwoc/exec";
+        const API_URL = "https://script.google.com/macros/s/AKfycbzqM3xJhgyBlmaR1fOaIMeDDQebD73fd_rqLb82Bd40KfiEUWnoPaPk6Bcds8CvGsh4/exec";
         const IDLE_LIMIT_SECONDS = 120;
         let allLogItems = [];
 
@@ -92,17 +92,23 @@
             updateTimerDisplay();
         }
 
+        function performAutoLogout() {
+            clearSession();
+            sessionStorage.setItem("autoLoggedOut", "1");
+            timerEl.innerText = "⏱️ 已逾時，正在自動登出...";
+            window.location.replace("./index.html");
+        }
+
         ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'].forEach(evt => {
             window.addEventListener(evt, resetIdleTimer, { passive: true });
         });
 
         updateTimerDisplay();
-        setInterval(() => {
+        const idleCountdownInterval = setInterval(() => {
             remainingSeconds -= 1;
             if (remainingSeconds <= 0) {
-                clearSession();
-                alert("因閒置超過 2 分鐘未操作，系統已自動登出。");
-                window.location.href = "index.html";
+                clearInterval(idleCountdownInterval);
+                performAutoLogout();
                 return;
             }
             updateTimerDisplay();
@@ -174,8 +180,7 @@
             resetIdleTimer();
 
             if (!loggedInUser || !loggedInUserId) {
-                alert("尚未登入，請先登入系統！");
-                window.location.href = "index.html";
+                window.location.replace("./index.html");
                 return;
             }
 
